@@ -1,0 +1,849 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>上班小幫手</title>
+    <script id="hatch-space-target">
+      (() => {
+        const params = new URLSearchParams(location.hash.slice(1));
+        const root = document.documentElement;
+        if (params.get("hatch_target") === "tv") root.dataset.hatchTarget = "tv";
+        const widget = params.get("hatch_view") === "widget";
+        root.dataset.hatchView = widget ? "widget" : "app";
+        if (widget) {
+          root.dataset.hatchWidget = params.get("hatch_widget") || "default";
+          root.dataset.hatchInstance = params.get("hatch_instance") || "";
+          const sizes = ["small", "medium", "large", "watch", "watch_round"];
+          root.dataset.hatchSize = sizes.includes(params.get("hatch_size")) ? params.get("hatch_size") : "small";
+          const style = document.createElement("style");
+          style.textContent = 'html[data-hatch-view="widget"], html[data-hatch-view="widget"] body { background: transparent; }';
+          document.head.prepend(style);
+        }
+      })();
+    </script>
+    <style>
+      :root{
+        --bg:#faf5ea;
+        --surface:#fffdf7;
+        --surface2:#f3ecdb;
+        --ink:#2e2a24;
+        --ink-soft:#6f675a;
+        --line:#e6dcc6;
+        --sage:#75846f;
+        --sage-dark:#5c6b57;
+        --sage-soft:#e3ead9;
+        --accent:#c96f4a;
+        --accent-soft:#f7e3d7;
+        --gold:#d9a441;
+        --danger:#b6503f;
+        --radius:18px;
+        color-scheme: light dark;
+      }
+      @media (prefers-color-scheme: dark){
+        :root{
+          --bg:#1d1f1b;
+          --surface:#282b25;
+          --surface2:#31342c;
+          --ink:#f0ead9;
+          --ink-soft:#b6ae9c;
+          --line:#41443a;
+          --sage:#9db294;
+          --sage-dark:#b7c8ae;
+          --sage-soft:#37402f;
+          --accent:#e08d64;
+          --accent-soft:#453128;
+        }
+      }
+      *{box-sizing:border-box}
+      html,body{margin:0;padding:0}
+      body{
+        background:var(--bg);
+        color:var(--ink);
+        font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,-apple-system,"Segoe UI",sans-serif;
+        -webkit-font-smoothing:antialiased;
+        padding-bottom:96px;
+      }
+      button,[role="button"],select,input:not([type="checkbox"]){min-height:44px}
+      button{font-family:inherit;cursor:pointer}
+      .wrap{max-width:560px;margin:0 auto;padding:20px 18px 8px}
+
+      /* ---------- header ---------- */
+      .date-row{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+      .date-big{font-size:15px;color:var(--ink-soft);letter-spacing:.02em}
+      .date-big strong{display:block;font-size:26px;color:var(--ink);font-weight:800;margin-top:2px;letter-spacing:0}
+      .cat-badge{
+        flex:none;width:52px;height:52px;border-radius:50%;
+        background:var(--surface);border:1.5px solid var(--line);
+        display:flex;align-items:center;justify-content:center;
+      }
+      .hello{margin:14px 2px 0;font-size:15px;color:var(--ink-soft);line-height:1.6}
+      .hello b{color:var(--ink)}
+
+      /* ---------- ring ---------- */
+      .ring-zone{display:flex;flex-direction:column;align-items:center;margin-top:10px}
+      .ring-box{position:relative;width:230px;height:230px}
+      .ring-box svg{transform:rotate(-90deg)}
+      .ring-track{stroke:var(--surface2)}
+      .ring-prog{stroke:var(--sage);stroke-linecap:round;transition:stroke-dashoffset .5s ease}
+      .ring-center{
+        position:absolute;inset:0;display:flex;flex-direction:column;
+        align-items:center;justify-content:center;text-align:center;gap:0;
+        background:none;border:none;color:var(--ink);width:100%;height:100%;border-radius:50%;
+      }
+      .ring-label{font-size:13px;color:var(--ink-soft);letter-spacing:.14em}
+      .ring-num{font-size:56px;font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums}
+      .ring-num small{font-size:22px;font-weight:700;color:var(--ink-soft)}
+      .ring-sub{font-size:13px;color:var(--ink-soft)}
+      .ring-hint{font-size:12px;color:var(--ink-soft);margin-top:6px}
+      .paw{position:absolute;top:6px;right:22px;font-size:20px;transform:rotate(18deg);opacity:.85}
+
+      /* ---------- cards ---------- */
+      .card{
+        background:var(--surface);border:1.5px solid var(--line);
+        border-radius:var(--radius);padding:16px;margin-top:16px;
+      }
+      .card h2{font-size:16px;margin:0 0 4px;font-weight:800;display:flex;align-items:center;gap:8px}
+      .card .desc{font-size:13px;color:var(--ink-soft);margin:0 0 12px;line-height:1.55}
+      label.flabel{display:block;font-size:13px;color:var(--ink-soft);margin:10px 0 6px;font-weight:600}
+      input[type="time"],input[type="date"],select{
+        width:100%;font-size:17px;padding:10px 12px;border-radius:12px;
+        border:1.5px solid var(--line);background:var(--surface);color:var(--ink);
+        font-variant-numeric:tabular-nums;font-family:inherit;
+      }
+      input:focus,select:focus{outline:2px solid var(--sage);outline-offset:1px}
+      .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+      .btn{
+        border:none;border-radius:14px;padding:12px 16px;font-size:16px;font-weight:700;
+        display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;
+      }
+      .btn-sage{background:var(--sage);color:#fff}
+      .btn-sage:active{background:var(--sage-dark)}
+      @media (prefers-color-scheme: dark){.btn-sage{color:#1d1f1b}}
+      .btn-ghost{background:var(--surface2);color:var(--ink)}
+      .btn-accent{background:var(--accent);color:#fff}
+      .btn-block{width:100%}
+      .btn-row{display:flex;gap:10px;margin-top:12px}
+      .btn-row .btn{flex:1}
+      .now-btn{
+        font-size:13px;font-weight:700;color:var(--sage-dark);
+        background:var(--sage-soft);border:none;border-radius:999px;
+        padding:6px 14px;min-height:36px;
+      }
+      .resume-note{
+        display:none;margin-top:12px;background:var(--sage-soft);
+        border-radius:12px;padding:10px 14px;font-size:14px;line-height:1.55;
+      }
+      .resume-note.show{display:block}
+      .label-row{display:flex;align-items:center;justify-content:space-between;margin:10px 0 6px}
+      .label-row .flabel{margin:0}
+
+      /* breaks */
+      .break-item{
+        border:1.5px dashed var(--line);border-radius:14px;padding:10px 12px 12px;margin-top:10px;
+      }
+      .break-head{display:flex;justify-content:space-between;align-items:center}
+      .break-head span{font-size:14px;font-weight:700}
+      .break-dur{font-size:13px;color:var(--accent);font-weight:700}
+      .del-btn{
+        background:none;border:none;color:var(--danger);font-size:13px;font-weight:700;
+        min-height:36px;padding:4px 8px;
+      }
+      .add-break{
+        width:100%;margin-top:12px;background:none;border:1.5px dashed var(--sage);
+        color:var(--sage-dark);border-radius:14px;font-size:15px;font-weight:700;min-height:48px;
+      }
+
+      /* results */
+      .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
+      .stat{background:var(--surface2);border-radius:14px;padding:12px 14px}
+      .stat .k{font-size:12.5px;color:var(--ink-soft);font-weight:600}
+      .stat .v{font-size:22px;font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums}
+      .stat .v small{font-size:13px;font-weight:600;color:var(--ink-soft)}
+      .stat.wide{grid-column:1/-1;background:var(--sage-soft)}
+      .stat.wide .v{color:var(--sage-dark)}
+      @media (prefers-color-scheme: dark){.stat.wide .v{color:var(--sage)}}
+      .warn{
+        margin-top:12px;background:var(--accent-soft);color:var(--ink);
+        border-radius:12px;padding:10px 14px;font-size:14px;line-height:1.55;display:none;
+      }
+      .warn.show{display:block}
+      .warn b{color:var(--accent)}
+
+      /* calendar */
+      .cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+      .cal-head .m{font-size:18px;font-weight:800}
+      .cal-nav{
+        width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);
+        background:var(--surface);font-size:18px;color:var(--ink);
+        display:flex;align-items:center;justify-content:center;
+      }
+      .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+      .cal-grid .dow{font-size:12px;color:var(--ink-soft);text-align:center;padding:4px 0;font-weight:700}
+      .day{
+        aspect-ratio:1;border-radius:12px;border:none;background:var(--surface2);
+        font-size:14.5px;font-weight:600;color:var(--ink);position:relative;
+        display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+        min-height:44px;font-variant-numeric:tabular-nums;padding:2px;
+      }
+      .day.empty{background:none}
+      .day.today{box-shadow:inset 0 0 0 2px var(--gold)}
+      .day.off{background:var(--accent-soft);color:var(--accent);font-weight:800}
+      .day .hrs{font-size:9.5px;color:var(--ink-soft);font-weight:600;line-height:1}
+      .day.off .hrs{color:var(--accent)}
+      .cal-legend{display:flex;gap:16px;font-size:12.5px;color:var(--ink-soft);margin-top:10px;flex-wrap:wrap}
+      .dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+      .cal-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+      .cal-summary .stat{text-align:center}
+      .cal-summary .v{font-size:20px}
+
+      /* records */
+      .rec-item{
+        display:flex;justify-content:space-between;align-items:center;gap:10px;
+        padding:12px 2px;border-bottom:1px solid var(--line);
+      }
+      .rec-item:last-child{border-bottom:none}
+      .rec-date{font-weight:800;font-size:15px}
+      .rec-detail{font-size:13px;color:var(--ink-soft);margin-top:2px;line-height:1.5}
+      .rec-hrs{font-size:19px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+      .rec-hrs small{font-size:12px;color:var(--ink-soft);font-weight:600}
+      .empty-note{font-size:14px;color:var(--ink-soft);line-height:1.7;padding:8px 2px}
+      .toast{
+        position:fixed;left:50%;bottom:110px;transform:translateX(-50%) translateY(20px);
+        background:var(--ink);color:var(--bg);font-size:14.5px;font-weight:700;
+        padding:12px 22px;border-radius:999px;opacity:0;pointer-events:none;
+        transition:all .3s ease;z-index:60;white-space:nowrap;
+      }
+      .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+      /* ---------- bottom nav ---------- */
+      .tabbar{
+        position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:50;
+        width:min(480px,calc(100% - 28px));
+        background:var(--surface);border:1.5px solid var(--line);border-radius:999px;
+        display:grid;grid-template-columns:repeat(3,1fr);padding:6px;
+        box-shadow:0 10px 30px rgba(46,42,36,.14);
+      }
+      .tab{
+        border:none;background:none;border-radius:999px;min-height:52px;
+        display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+        font-size:12.5px;font-weight:700;color:var(--ink-soft);
+      }
+      .tab .ic{font-size:20px;line-height:1}
+      .tab.active{background:var(--sage);color:#fff}
+      @media (prefers-color-scheme: dark){.tab.active{color:#1d1f1b}}
+      .view{display:none}
+      .view.active{display:block}
+
+      /* ---------- widget ---------- */
+      .widget{display:none}
+      html[data-hatch-view="widget"] body{padding:0;background:transparent}
+      html[data-hatch-view="widget"] .app{display:none}
+      html[data-hatch-view="widget"] .widget{
+        display:flex;flex-direction:column;align-items:center;justify-content:center;
+        height:100vh;text-align:center;color:var(--ink);gap:2px;padding:10px;
+      }
+      .widget .w-num{font-size:52px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+      .widget .w-num small{font-size:20px;color:var(--ink-soft)}
+      .widget .w-label{font-size:13px;color:var(--ink-soft);letter-spacing:.12em}
+      .widget .w-sub{font-size:13px;color:var(--ink-soft)}
+      html[data-hatch-size="small"] .widget .w-num{font-size:44px}
+      html[data-hatch-size="large"] .widget .w-num{font-size:72px}
+      html[data-hatch-size="large"] .widget .w-sub{font-size:16px}
+      html[data-hatch-target="tv"] .wrap{max-width:900px}
+      html[data-hatch-target="tv"] body{font-size:120%}
+
+      @media (prefers-reduced-motion: reduce){
+        .ring-prog,.toast{transition:none}
+      }
+    </style>
+  </head>
+  <body>
+    <!-- ================= APP ================= -->
+    <div class="app">
+      <main class="wrap">
+
+        <!-- ======== VIEW: TODAY ======== -->
+        <section class="view active" id="view-today">
+          <div class="date-row">
+            <div class="date-big">
+              <span id="todayDow">星期三</span>
+              <strong id="todayDate">12月2日</strong>
+            </div>
+            <div class="cat-badge" aria-hidden="true">
+              <svg width="34" height="30" viewBox="0 0 34 30" fill="none" stroke="var(--sage-dark)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M6 12 L4.5 4.5 L11 8.5"/>
+                <path d="M28 12 L29.5 4.5 L23 8.5"/>
+                <circle cx="17" cy="17" r="10.5"/>
+                <circle cx="13" cy="16" r="1" fill="var(--sage-dark)"/>
+                <circle cx="21" cy="16" r="1" fill="var(--sage-dark)"/>
+                <path d="M15.5 20 Q17 21.4 18.5 20"/>
+                <path d="M5 18 H9.5 M6 22 L10 20.5 M29 18 H24.5 M28 22 L24 20.5"/>
+              </svg>
+            </div>
+          </div>
+          <p class="hello" id="helloText">填上今天的上班時間，休息也填上去，就會自動算你做了多久、幾點可以下班喔。</p>
+
+          <div class="ring-zone">
+            <div class="ring-box">
+              <svg width="230" height="230" viewBox="0 0 230 230">
+                <circle class="ring-track" cx="115" cy="115" r="100" fill="none" stroke-width="15"/>
+                <circle class="ring-prog" id="ringProg" cx="115" cy="115" r="100" fill="none" stroke-width="15"
+                        stroke-dasharray="628.3" stroke-dashoffset="628.3"/>
+              </svg>
+              <span class="paw" aria-hidden="true">🐾</span>
+              <button class="ring-center" id="ringToggle" aria-label="切換顯示累計工時或剩餘時間">
+                <span class="ring-label" id="ringLabel">今日累計</span>
+                <span class="ring-num" id="ringNum">0<small> 小時 </small>0<small> 分</small></span>
+                <span class="ring-sub" id="ringSub">目標 8 小時</span>
+              </button>
+            </div>
+            <div class="ring-hint">點圓圈可以切換「累計工時／還差多久」</div>
+          </div>
+
+          <div class="card">
+            <h2>⏰ 上班打卡</h2>
+            <p class="desc">把打卡時間改成你自己的就好，改完下面會馬上重新計算。填過的會自動記在這支手機裡，下次打開還在。</p>
+            <div class="label-row">
+              <span class="flabel" id="dateLabel">日期</span>
+            </div>
+            <input type="date" id="workDate" aria-labelledby="dateLabel" />
+            <div class="resume-note" id="resumeNote"></div>
+            <div class="label-row">
+              <span class="flabel" id="startLabel">上班時間</span>
+              <button class="now-btn" id="nowStart" type="button">用現在時間</button>
+            </div>
+            <input type="time" id="startTime" aria-labelledby="startLabel" />
+            <div class="label-row">
+              <span class="flabel" id="endLabel">下班時間（還沒下班可以先空著）</span>
+            </div>
+            <input type="time" id="endTime" aria-labelledby="endLabel" />
+          </div>
+
+          <div class="card">
+            <h2>🌿 休息時間</h2>
+            <p class="desc">出去休息、吃飯的時間都填進來，會自動從工時裡扣掉。可以加好幾段。</p>
+            <div id="breakList"></div>
+            <button class="add-break" id="addBreak" type="button">＋ 再加一段休息</button>
+          </div>
+
+          <div class="card">
+            <h2>📊 今天算好了</h2>
+            <div class="stats">
+              <div class="stat">
+                <div class="k">休息總共</div>
+                <div class="v" id="statBreak">0<small> 分</small></div>
+              </div>
+              <div class="stat">
+                <div class="k">累計工時</div>
+                <div class="v" id="statWorked">0<small> 小時 </small>0<small> 分</small></div>
+              </div>
+              <div class="stat wide">
+                <div class="k">做滿 8 小時可以下班</div>
+                <div class="v" id="statOff">--:--</div>
+              </div>
+              <div class="stat">
+                <div class="k">通融 10 分鐘</div>
+                <div class="v" id="statOffGrace">--:--</div>
+              </div>
+              <div class="stat">
+                <div class="k">還差</div>
+                <div class="v" id="statRemain">8<small> 小時 </small>0<small> 分</small></div>
+              </div>
+            </div>
+            <div class="warn" id="longWarn">⚠️ <b>連續工作有點久了</b>：中間還沒休息滿一段時間，記得找空檔休息一下、喝口水喔。</div>
+            <div class="btn-row">
+              <button class="btn btn-sage" id="saveToday" type="button">✓ 把這天存進紀錄</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ======== VIEW: CALENDAR ======== -->
+        <section class="view" id="view-cal">
+          <div class="card" style="margin-top:4px">
+            <div class="cal-head">
+              <button class="cal-nav" id="calPrev" type="button" aria-label="上個月">‹</button>
+              <span class="m" id="calTitle">2026 年 12 月</span>
+              <button class="cal-nav" id="calNext" type="button" aria-label="下個月">›</button>
+            </div>
+            <div class="cal-grid" id="calGrid"></div>
+            <div class="cal-legend">
+              <span><span class="dot" style="background:var(--accent-soft);border:1px solid var(--accent)"></span>排休（點日期切換）</span>
+              <span><span class="dot" style="background:none;border:2px solid var(--gold)"></span>今天</span>
+              <span>日期下方小字是當天工時</span>
+            </div>
+            <div class="cal-summary">
+              <div class="stat"><div class="k">本月上班</div><div class="v" id="sumWorkDays">0 天</div></div>
+              <div class="stat"><div class="k">本月排休</div><div class="v" id="sumOffDays">0 天</div></div>
+              <div class="stat"><div class="k">本月工時</div><div class="v" id="sumMonthHrs">0 小時</div></div>
+            </div>
+          </div>
+          <div class="card">
+            <h2>🗓️ 怎麼排休</h2>
+            <p class="desc" style="margin-bottom:0">點月曆上的日期，就可以把那天標成休假；再點一次就取消。每個人打開都是記自己的，互不影響。</p>
+          </div>
+        </section>
+
+        <!-- ======== VIEW: RECORDS ======== -->
+        <section class="view" id="view-rec">
+          <div class="card" style="margin-top:4px">
+            <h2>📒 工時紀錄</h2>
+            <div class="stats" style="margin-bottom:6px">
+              <div class="stat">
+                <div class="k">本週累計</div>
+                <div class="v" id="weekTotal">0<small> 小時</small></div>
+              </div>
+              <div class="stat">
+                <div class="k">本週加班（超過 40h）</div>
+                <div class="v" id="weekOt">0<small> 小時</small></div>
+              </div>
+            </div>
+            <div id="recList">
+              <p class="empty-note">還沒有紀錄喔。先到「今日」填好上班和休息時間，再按「把這天存進紀錄」，就會出現在這裡。</p>
+            </div>
+            <div class="btn-row">
+              <button class="btn btn-ghost" id="copyRec" type="button">📋 複製全部紀錄</button>
+              <button class="btn btn-ghost" id="dlRec" type="button">⬇ 下載 CSV</button>
+            </div>
+          </div>
+          <div class="card">
+            <h2>💬 給第一次用的同事</h2>
+            <p class="desc" style="margin-bottom:0">打開後把「上班打卡」改成你自己的打卡時間，休息時間也填上去，就會自動算你做了多久、幾點做滿 8 小時可以下班。填過的時間會記在自己的手機裡，關掉再打開還在；記得都用同一個瀏覽器打開喔。如果在 LINE 裡點開怪怪的，長按連結選「用 Safari／Chrome 開啟」會比較順喔。</p>
+          </div>
+        </section>
+
+      </main>
+
+      <nav class="tabbar" aria-label="主要功能">
+        <button class="tab active" data-view="today" type="button"><span class="ic">⏱️</span>今日</button>
+        <button class="tab" data-view="cal" type="button"><span class="ic">📅</span>排休月曆</button>
+        <button class="tab" data-view="rec" type="button"><span class="ic">📒</span>紀錄</button>
+      </nav>
+      <div class="toast" id="toast">已存好了 ✓</div>
+    </div>
+
+    <!-- ================= WIDGET ================= -->
+    <section class="widget" aria-label="今日工時">
+      <div class="w-label">今日累計工時</div>
+      <div class="w-num" id="wNum">0<small> 小時 </small>0<small> 分</small></div>
+      <div class="w-sub" id="wSub">目標 8 小時 · 填了打卡就會算</div>
+    </section>
+
+    <script>
+      (function(){
+        "use strict";
+        var GOAL = 8 * 60; // 480 min
+        var state = {
+          date: "",      // "YYYY-MM-DD" being edited on the today view
+          start: "",
+          end: "",
+          breaks: [ { s:"", e:"" } ],
+          days: {},      // "YYYY-MM-DD" -> {start,end,breaks:[{s,e}]}
+          records: {},   // "YYYY-MM-DD" -> {start,end,breakMin,workedMin}
+          offs: {},      // "YYYY-MM-DD" -> true
+          ringMode: "worked", // or "remain"
+          calCursor: null    // Date at month being viewed
+        };
+
+        /* ---------- remember on this device ---------- */
+        var LS_KEY = "shangban-helper-v1";
+        var storageOK = false;
+        try {
+          localStorage.setItem("__sb_test__", "1");
+          localStorage.removeItem("__sb_test__");
+          storageOK = true;
+        } catch (e) { storageOK = false; }
+        function persist(){
+          if(!storageOK) return;
+          try {
+            localStorage.setItem(LS_KEY, JSON.stringify({
+              days: state.days, records: state.records, offs: state.offs
+            }));
+          } catch (e) { /* storage full or blocked: keep working in-memory */ }
+        }
+        function restore(){
+          if(!storageOK) return;
+          try {
+            var raw = localStorage.getItem(LS_KEY);
+            if(!raw) return;
+            var d = JSON.parse(raw);
+            if(d && typeof d === "object"){
+              if(d.days && typeof d.days === "object") state.days = d.days;
+              if(d.records && typeof d.records === "object") state.records = d.records;
+              if(d.offs && typeof d.offs === "object") state.offs = d.offs;
+            }
+          } catch (e) { /* ignore broken data */ }
+        }
+        function cloneBreaks(list){
+          var out = [];
+          (list || []).forEach(function(b){ out.push({ s: b.s || "", e: b.e || "" }); });
+          return out.length ? out : [ { s:"", e:"" } ];
+        }
+        function saveDay(){
+          var has = state.start || state.end || state.breaks.some(function(b){ return b.s || b.e; });
+          if(has){
+            state.days[state.date] = {
+              start: state.start, end: state.end,
+              breaks: cloneBreaks(state.breaks)
+            };
+          } else {
+            delete state.days[state.date];
+          }
+          persist();
+        }
+        function loadDay(key){
+          var d = state.days[key];
+          state.date = key;
+          if(d){
+            state.start = d.start || "";
+            state.end = d.end || "";
+            state.breaks = cloneBreaks(d.breaks);
+          } else {
+            state.start = ""; state.end = "";
+            state.breaks = [ { s:"", e:"" } ];
+          }
+          $("workDate").value = key;
+          $("startTime").value = state.start;
+          $("endTime").value = state.end;
+          buildBreaks();
+          render();
+        }
+
+        function $(id){ return document.getElementById(id); }
+        function pad(n){ return (n<10?"0":"") + n; }
+        function toMin(t){
+          if(!t) return null;
+          var p = t.split(":");
+          return parseInt(p[0],10)*60 + parseInt(p[1],10);
+        }
+        function fmtHM(min){
+          min = Math.max(0, Math.round(min));
+          return Math.floor(min/60) + "<small> 小時 </small>" + (min%60) + "<small> 分</small>";
+        }
+        function fmtClock(min){
+          min = ((Math.round(min) % 1440) + 1440) % 1440;
+          return pad(Math.floor(min/60)) + ":" + pad(min%60);
+        }
+        function dateKey(d){
+          return d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate());
+        }
+        function todayKey(){ return dateKey(new Date()); }
+
+        /* ---------- compute today's numbers ---------- */
+        function compute(){
+          var start = toMin(state.start);
+          var end = toMin(state.end);
+          var breakMin = 0, longestStretch = 0;
+          state.breaks.forEach(function(b){
+            var s = toMin(b.s), e = toMin(b.e);
+            if(s !== null && e !== null && e > s) breakMin += (e - s);
+          });
+          var now = new Date();
+          var nowMin = now.getHours()*60 + now.getMinutes();
+          var isToday = (state.date === dateKey(now));
+          var until = (end !== null) ? end : (isToday ? nowMin : start);
+          var worked = 0;
+          if(start !== null && until > start) worked = Math.max(0, (until - start) - breakMin);
+          // longest continuous stretch (for the rest reminder)
+          if(start !== null){
+            var points = [];
+            state.breaks.forEach(function(b){
+              var s = toMin(b.s), e = toMin(b.e);
+              if(s !== null && e !== null && e > s) points.push([s,e]);
+            });
+            points.sort(function(a,b){ return a[0]-b[0]; });
+            var cursor = start, maxS = 0;
+            points.forEach(function(p){
+              maxS = Math.max(maxS, p[0]-cursor);
+              cursor = Math.max(cursor, p[1]);
+            });
+            maxS = Math.max(maxS, until - cursor);
+            longestStretch = maxS;
+          }
+          var offTime = (start !== null) ? start + breakMin + GOAL : null;
+          return {
+            start:start, end:end, breakMin:breakMin, worked:worked,
+            remain: Math.max(0, GOAL - worked),
+            offTime: offTime,
+            offGrace: (offTime !== null) ? offTime - 10 : null,
+            longestStretch: longestStretch,
+            hasStart: start !== null
+          };
+        }
+
+        /* ---------- render today ---------- */
+        var CIRC = 628.3;
+        function render(){
+          var c = compute();
+          // ring
+          var frac = Math.min(1, c.worked / GOAL);
+          $("ringProg").style.strokeDashoffset = String(CIRC * (1 - frac));
+          if(state.ringMode === "worked"){
+            $("ringLabel").textContent = "今日累計";
+            $("ringNum").innerHTML = fmtHM(c.worked);
+            $("ringSub").textContent = c.hasStart ? ("還差 " + Math.floor(c.remain/60) + " 小時 " + (c.remain%60) + " 分做滿 8 小時") : "目標 8 小時";
+          } else {
+            $("ringLabel").textContent = "還差多久";
+            $("ringNum").innerHTML = fmtHM(c.remain);
+            $("ringSub").textContent = c.offTime !== null ? (fmtClock(c.offTime) + " 可以下班") : "目標 8 小時";
+          }
+          $("statBreak").innerHTML = c.breakMin + "<small> 分</small>";
+          $("statWorked").innerHTML = fmtHM(c.worked);
+          $("statOff").textContent = c.offTime !== null ? fmtClock(c.offTime) : "--:--";
+          $("statOffGrace").textContent = c.offGrace !== null ? fmtClock(c.offGrace) : "--:--";
+          $("statRemain").innerHTML = fmtHM(c.remain);
+          $("longWarn").className = "warn" + ((c.longestStretch >= 230 && c.end === null && state.date === todayKey()) ? " show" : "");
+          // break durations
+          var items = document.querySelectorAll(".break-item");
+          items.forEach(function(el, i){
+            var b = state.breaks[i];
+            var s = toMin(b.s), e = toMin(b.e);
+            var d = el.querySelector(".break-dur");
+            if(s !== null && e !== null && e > s) d.textContent = "休息 " + (e - s) + " 分鐘";
+            else d.textContent = "";
+          });
+          // widget mirrors
+          $("wNum").innerHTML = fmtHM(c.worked);
+          $("wSub").textContent = c.offTime !== null ? ("做滿 8 小時 " + fmtClock(c.offTime) + " 下班") : "目標 8 小時 · 填了打卡就會算";
+          return c;
+        }
+
+        /* ---------- breaks UI ---------- */
+        function buildBreaks(){
+          var list = $("breakList");
+          list.innerHTML = "";
+          state.breaks.forEach(function(b, i){
+            var div = document.createElement("div");
+            div.className = "break-item";
+            div.innerHTML =
+              '<div class="break-head"><span>休息 ' + (i+1) + '</span>' +
+              '<span class="break-dur"></span>' +
+              (state.breaks.length > 1 ? '<button class="del-btn" type="button">刪除</button>' : '') +
+              '</div>' +
+              '<div class="row2">' +
+              '<div><label class="flabel">開始休息</label><input type="time" class="b-start" aria-label="第' + (i+1) + '段休息開始時間" value="' + b.s + '"></div>' +
+              '<div><label class="flabel">結束休息（回來上班）</label><input type="time" class="b-end" aria-label="第' + (i+1) + '段休息結束時間" value="' + b.e + '"></div>' +
+              '</div>';
+            var sIn = div.querySelector(".b-start");
+            var eIn = div.querySelector(".b-end");
+            sIn.addEventListener("input", function(){ state.breaks[i].s = sIn.value; saveDay(); render(); });
+            eIn.addEventListener("input", function(){ state.breaks[i].e = eIn.value; saveDay(); render(); });
+            var del = div.querySelector(".del-btn");
+            if(del) del.addEventListener("click", function(){
+              state.breaks.splice(i,1); buildBreaks(); saveDay(); render();
+            });
+            list.appendChild(div);
+          });
+        }
+
+        /* ---------- records ---------- */
+        function renderRecords(){
+          var list = $("recList");
+          var keys = Object.keys(state.records).sort().reverse();
+          if(!keys.length){
+            list.innerHTML = '<p class="empty-note">還沒有紀錄喔。先到「今日」填好上班和休息時間，再按「把這天存進紀錄」，就會出現在這裡。</p>';
+          } else {
+            list.innerHTML = "";
+            keys.forEach(function(k){
+              var r = state.records[k];
+              var d = new Date(k + "T00:00:00");
+              var dow = "日一二三四五六"[d.getDay()];
+              var div = document.createElement("div");
+              div.className = "rec-item";
+              div.innerHTML =
+                '<div><div class="rec-date">' + (d.getMonth()+1) + '月' + d.getDate() + '日（' + dow + '）</div>' +
+                '<div class="rec-detail">上班 ' + r.start + (r.end ? ' · 下班 ' + r.end : ' · 還沒下班') + ' · 休息 ' + r.breakMin + ' 分</div></div>' +
+                '<div class="rec-hrs">' + (r.workedMin/60).toFixed(1) + '<small> 小時</small></div>';
+              list.appendChild(div);
+            });
+          }
+          // week totals (Mon-Sun of current week)
+          var now = new Date();
+          var monday = new Date(now); monday.setHours(0,0,0,0);
+          monday.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+          var wk = 0;
+          keys.forEach(function(k){
+            var d = new Date(k + "T00:00:00");
+            if(d >= monday) wk += state.records[k].workedMin;
+          });
+          $("weekTotal").innerHTML = (wk/60).toFixed(1) + "<small> 小時</small>";
+          $("weekOt").innerHTML = Math.max(0, wk/60 - 40).toFixed(1) + "<small> 小時</small>";
+        }
+
+        /* ---------- calendar ---------- */
+        function renderCal(){
+          var cur = state.calCursor;
+          $("calTitle").textContent = cur.getFullYear() + " 年 " + (cur.getMonth()+1) + " 月";
+          var grid = $("calGrid");
+          grid.innerHTML = "";
+          ["日","一","二","三","四","五","六"].forEach(function(w){
+            var s = document.createElement("div"); s.className = "dow"; s.textContent = w; grid.appendChild(s);
+          });
+          var first = new Date(cur.getFullYear(), cur.getMonth(), 1);
+          var daysIn = new Date(cur.getFullYear(), cur.getMonth()+1, 0).getDate();
+          var lead = first.getDay();
+          for(var i=0;i<lead;i++){
+            var e = document.createElement("div"); e.className = "day empty"; grid.appendChild(e);
+          }
+          var tk = todayKey();
+          var workDays = 0, monthMin = 0;
+          for(var day=1; day<=daysIn; day++){
+            var d = new Date(cur.getFullYear(), cur.getMonth(), day);
+            var k = dateKey(d);
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "day" + (state.offs[k] ? " off" : "") + (k === tk ? " today" : "");
+            var rec = state.records[k];
+            var hrs = rec ? '<span class="hrs">' + (rec.workedMin/60).toFixed(1) + 'h</span>' : '<span class="hrs">&nbsp;</span>';
+            btn.innerHTML = day + hrs;
+            btn.setAttribute("aria-label", (cur.getMonth()+1) + "月" + day + "日" + (state.offs[k] ? "，已排休，點一下取消" : "，點一下標成排休"));
+            (function(key){
+              btn.addEventListener("click", function(){
+                if(state.offs[key]) delete state.offs[key]; else state.offs[key] = true;
+                persist();
+                renderCal();
+              });
+            })(k);
+            grid.appendChild(btn);
+            if(rec){ workDays++; monthMin += rec.workedMin; }
+          }
+          var offCount = 0;
+          Object.keys(state.offs).forEach(function(k){
+            var d = new Date(k + "T00:00:00");
+            if(d.getFullYear() === cur.getFullYear() && d.getMonth() === cur.getMonth()) offCount++;
+          });
+          $("sumWorkDays").textContent = workDays + " 天";
+          $("sumOffDays").textContent = offCount + " 天";
+          $("sumMonthHrs").textContent = (monthMin/60).toFixed(1) + " 小時";
+        }
+
+        /* ---------- toast ---------- */
+        var toastTimer = null;
+        function toast(msg){
+          var t = $("toast");
+          t.textContent = msg;
+          t.className = "toast show";
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(function(){ t.className = "toast"; }, 2200);
+        }
+
+        /* ---------- events ---------- */
+        $("startTime").addEventListener("input", function(){ state.start = this.value; saveDay(); render(); });
+        $("endTime").addEventListener("input", function(){ state.end = this.value; saveDay(); render(); });
+        $("workDate").addEventListener("change", function(){
+          if(this.value) loadDay(this.value);
+        });
+        $("nowStart").addEventListener("click", function(){
+          var n = new Date();
+          var v = pad(n.getHours()) + ":" + pad(n.getMinutes());
+          state.start = v; $("startTime").value = v; saveDay(); render();
+          toast("上班時間設成 " + v + " ✓");
+        });
+        $("addBreak").addEventListener("click", function(){
+          state.breaks.push({s:"", e:""}); buildBreaks(); saveDay(); render();
+        });
+        $("ringToggle").addEventListener("click", function(){
+          state.ringMode = (state.ringMode === "worked") ? "remain" : "worked";
+          render();
+        });
+        $("saveToday").addEventListener("click", function(){
+          var c = render();
+          if(!c.hasStart){ toast("先填上班時間喔"); return; }
+          state.records[state.date] = {
+            start: state.start, end: state.end,
+            breakMin: c.breakMin, workedMin: c.worked
+          };
+          persist();
+          renderRecords(); renderCal();
+          var dd = new Date(state.date + "T00:00:00");
+          toast((dd.getMonth()+1) + "月" + dd.getDate() + "日的紀錄存好了 ✓");
+        });
+        $("calPrev").addEventListener("click", function(){
+          state.calCursor = new Date(state.calCursor.getFullYear(), state.calCursor.getMonth()-1, 1);
+          renderCal();
+        });
+        $("calNext").addEventListener("click", function(){
+          state.calCursor = new Date(state.calCursor.getFullYear(), state.calCursor.getMonth()+1, 1);
+          renderCal();
+        });
+        $("copyRec").addEventListener("click", function(){
+          var keys = Object.keys(state.records).sort();
+          if(!keys.length){ toast("還沒有紀錄可以複製"); return; }
+          var lines = ["我的工時紀錄"];
+          keys.forEach(function(k){
+            var r = state.records[k];
+            lines.push(k + " 上班 " + r.start + (r.end ? " 下班 " + r.end : "") + " 休息 " + r.breakMin + " 分 · 工時 " + (r.workedMin/60).toFixed(1) + " 小時");
+          });
+          var text = lines.join("\n");
+          if(navigator.clipboard && navigator.clipboard.writeText){
+            navigator.clipboard.writeText(text).then(function(){ toast("複製好了，貼到 LINE 就可以傳 ✓"); },
+              function(){ toast("複製失敗，再試一次看看"); });
+          } else { toast("這個瀏覽器不支援複製"); }
+        });
+        $("dlRec").addEventListener("click", function(){
+          var keys = Object.keys(state.records).sort();
+          if(!keys.length){ toast("還沒有紀錄可以下載"); return; }
+          var csv = "日期,上班,下班,休息(分),工時(小時)\n";
+          keys.forEach(function(k){
+            var r = state.records[k];
+            csv += k + "," + r.start + "," + (r.end || "") + "," + r.breakMin + "," + (r.workedMin/60).toFixed(2) + "\n";
+          });
+          var blob = new Blob(["\ufeff" + csv], {type:"text/csv;charset=utf-8"});
+          var a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = "工時紀錄.csv";
+          document.body.appendChild(a); a.click();
+          document.body.removeChild(a);
+          setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+          toast("下載好了 ✓");
+        });
+
+        /* tabs */
+        document.querySelectorAll(".tab").forEach(function(tab){
+          tab.addEventListener("click", function(){
+            document.querySelectorAll(".tab").forEach(function(t){ t.classList.remove("active"); });
+            tab.classList.add("active");
+            document.querySelectorAll(".view").forEach(function(v){ v.classList.remove("active"); });
+            $("view-" + tab.getAttribute("data-view")).classList.add("active");
+            window.scrollTo(0,0);
+          });
+        });
+
+        /* ---------- init ---------- */
+        restore();
+        var now = new Date();
+        var dows = ["星期日","星期一","星期二","星期三","星期四","星期五","星期六"];
+        $("todayDow").textContent = dows[now.getDay()];
+        $("todayDate").textContent = (now.getMonth()+1) + "月" + now.getDate() + "日";
+        var h = now.getHours();
+        var greet = h < 6 ? "夜深了" : h < 11 ? "早安" : h < 14 ? "午安" : h < 18 ? "下午好" : "晚安";
+        $("helloText").innerHTML = "<b>" + greet + "！</b>填上今天的上班時間，休息也填上去，就會自動算你做了多久、幾點可以下班喔。";
+        state.calCursor = new Date(now.getFullYear(), now.getMonth(), 1);
+        loadDay(todayKey());
+        // welcome-back note: newest remembered day that has any time filled in
+        var lastKey = null;
+        Object.keys(state.days).sort().forEach(function(k){
+          var d = state.days[k];
+          if(d && (d.start || d.end || (d.breaks || []).some(function(b){ return b.s || b.e; }))) lastKey = k;
+        });
+        if(lastKey){
+          var ld = new Date(lastKey + "T00:00:00");
+          var lr = state.days[lastKey];
+          var note = "上次填的還在喔：" + (ld.getMonth()+1) + "月" + ld.getDate() + "日（" + "日一二三四五六"[ld.getDay()] + "）";
+          if(lr.start) note += " 上班 " + lr.start;
+          var firstBreak = (lr.breaks || []).filter(function(b){ return b.s; })[0];
+          if(firstBreak) note += " · 休息從 " + firstBreak.s + " 開始";
+          note += "。都記在這支手機裡了。";
+          var rn = $("resumeNote");
+          rn.textContent = note;
+          rn.className = "resume-note show";
+        }
+        renderRecords();
+        renderCal();
+        setInterval(render, 30000); // keep "now"-based totals fresh
+      })();
+    </script>
+  </body>
+</html>
