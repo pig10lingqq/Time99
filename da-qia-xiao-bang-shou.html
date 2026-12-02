@@ -1,0 +1,688 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>上班小幫手</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --bg: #fff6ec;
+        --surface: #ffffff;
+        --surface-2: #fff1e2;
+        --ink: #3b2a20;
+        --muted: #8a7160;
+        --accent: #e85d3d;
+        --accent-ink: #c74324;
+        --accent-soft: #ffe3d3;
+        --ok: #2e9e6b;
+        --ok-soft: #dcf3e6;
+        --warn: #d2402e;
+        --warn-soft: #fde3de;
+        --line: #f0ddc9;
+        --bar-track: #f3e3d0;
+        --shadow: 0 6px 24px rgba(120, 66, 30, 0.10);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #201713;
+          --surface: #2d211b;
+          --surface-2: #38281f;
+          --ink: #f8ebdd;
+          --muted: #bd9f88;
+          --accent: #ff7a54;
+          --accent-ink: #ffa184;
+          --accent-soft: #4a2b1e;
+          --ok: #4cc38a;
+          --ok-soft: #1f3d2d;
+          --warn: #ff8a76;
+          --warn-soft: #4a241e;
+          --line: #473327;
+          --bar-track: #453227;
+          --shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Noto Sans TC", system-ui, -apple-system, "PingFang TC", "Microsoft JhengHei", sans-serif;
+        line-height: 1.55;
+      }
+      main {
+        max-width: 560px;
+        margin: 0 auto;
+        padding: 20px 16px 40px;
+      }
+      button, input { font: inherit; }
+      button { cursor: pointer; }
+
+      /* ---------- Hero ---------- */
+      .hero {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        background: var(--accent-soft);
+        border-radius: 24px;
+        padding: 18px 20px;
+        margin-bottom: 16px;
+      }
+      .hero .cat { flex: 0 0 auto; }
+      .hero-text { min-width: 0; }
+      .today {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 700;
+        color: var(--accent-ink);
+        letter-spacing: 0.04em;
+      }
+      .clock {
+        margin: 2px 0 6px;
+        font-size: 44px;
+        font-weight: 900;
+        line-height: 1.1;
+        font-variant-numeric: tabular-nums;
+      }
+      .clock small { font-size: 16px; font-weight: 700; color: var(--muted); margin-right: 6px; }
+      .status {
+        display: inline-block;
+        margin: 0;
+        padding: 3px 12px;
+        border-radius: 999px;
+        background: var(--surface);
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--accent-ink);
+      }
+      .status.working { color: var(--ok); }
+      .status.done { color: var(--muted); }
+
+      /* ---------- Cards ---------- */
+      .card {
+        background: var(--surface);
+        border-radius: 20px;
+        box-shadow: var(--shadow);
+        padding: 20px;
+        margin-bottom: 16px;
+      }
+      .card h2 {
+        margin: 0 0 4px;
+        font-size: 19px;
+        font-weight: 900;
+      }
+      .card .sub-note {
+        margin: 0 0 14px;
+        font-size: 14px;
+        color: var(--muted);
+      }
+
+      /* ---------- Fields ---------- */
+      .field {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 12px;
+      }
+      .field label {
+        flex: 0 0 92px;
+        font-size: 16px;
+        font-weight: 700;
+      }
+      .field input[type="time"] {
+        flex: 1 1 auto;
+        min-width: 0;
+        min-height: 52px;
+        padding: 8px 12px;
+        font-size: 21px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        color: var(--ink);
+        background: var(--surface-2);
+        border: 2px solid var(--line);
+        border-radius: 12px;
+      }
+      .field input[type="time"]:focus {
+        outline: none;
+        border-color: var(--accent);
+      }
+      .now-btn {
+        flex: 0 0 auto;
+        min-height: 44px;
+        padding: 8px 14px;
+        border: 2px solid var(--accent);
+        border-radius: 999px;
+        background: transparent;
+        color: var(--accent-ink);
+        font-size: 15px;
+        font-weight: 700;
+      }
+      .now-btn:active { background: var(--accent-soft); }
+
+      .break-block {
+        border: 2px dashed var(--line);
+        border-radius: 16px;
+        padding: 14px 14px 4px;
+        margin-bottom: 12px;
+      }
+      .break-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 10px;
+      }
+      .break-head span {
+        font-size: 16px;
+        font-weight: 900;
+        color: var(--accent-ink);
+      }
+      .remove-break {
+        min-height: 36px;
+        padding: 4px 12px;
+        border: none;
+        border-radius: 999px;
+        background: var(--surface-2);
+        color: var(--muted);
+        font-size: 14px;
+        font-weight: 700;
+      }
+      .add-btn {
+        width: 100%;
+        min-height: 48px;
+        border: 2px solid var(--accent);
+        border-radius: 14px;
+        background: var(--accent-soft);
+        color: var(--accent-ink);
+        font-size: 16px;
+        font-weight: 900;
+        margin-bottom: 6px;
+      }
+      .add-btn[hidden] { display: none; }
+      .hint {
+        margin: 6px 0 16px;
+        font-size: 14px;
+        color: var(--muted);
+      }
+      .divider {
+        border: none;
+        border-top: 2px solid var(--line);
+        margin: 16px 0;
+      }
+      .reset-btn {
+        min-height: 44px;
+        padding: 8px 18px;
+        border: none;
+        border-radius: 999px;
+        background: var(--surface-2);
+        color: var(--muted);
+        font-size: 15px;
+        font-weight: 700;
+      }
+
+      /* ---------- Results ---------- */
+      .worked-big {
+        font-size: 42px;
+        font-weight: 900;
+        line-height: 1.15;
+        font-variant-numeric: tabular-nums;
+      }
+      .worked-label {
+        font-size: 15px;
+        font-weight: 700;
+        color: var(--muted);
+        margin-bottom: 14px;
+      }
+      .bar-wrap { margin: 6px 0 26px; }
+      .bar {
+        position: relative;
+        height: 16px;
+        border-radius: 999px;
+        background: var(--bar-track);
+        overflow: visible;
+      }
+      .bar-fill {
+        height: 100%;
+        width: 0%;
+        border-radius: 999px;
+        background: var(--accent);
+        transition: width 0.4s ease;
+      }
+      .bar-fill.ok { background: var(--ok); }
+      .bar-fill.over { background: var(--warn); }
+      .bar-marker {
+        position: absolute;
+        top: -5px;
+        bottom: -5px;
+        width: 3px;
+        border-radius: 2px;
+        background: var(--ink);
+        opacity: 0.55;
+      }
+      .bar-marker span {
+        position: absolute;
+        top: 22px;
+        left: 50%;
+        transform: translateX(-50%);
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+      .targets {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      @media (max-width: 430px) {
+        .targets { grid-template-columns: 1fr; }
+      }
+      .target {
+        border-radius: 16px;
+        padding: 14px 16px;
+      }
+      .target.ok { background: var(--ok-soft); }
+      .target.full { background: var(--accent-soft); }
+      .t-label {
+        display: block;
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--muted);
+      }
+      .t-time {
+        display: block;
+        font-size: 36px;
+        font-weight: 900;
+        line-height: 1.2;
+        font-variant-numeric: tabular-nums;
+      }
+      .t-sub {
+        display: block;
+        font-size: 14px;
+        font-weight: 700;
+      }
+      .target.ok .t-sub { color: var(--ok); }
+      .target.full .t-sub { color: var(--accent-ink); }
+      .verdict {
+        margin: 16px 0 0;
+        font-size: 16px;
+        font-weight: 700;
+        border-radius: 14px;
+        padding: 12px 14px;
+        background: var(--surface-2);
+      }
+      .verdict:empty { display: none; }
+      .verdict.good { background: var(--ok-soft); color: var(--ok); }
+      .verdict.bad { background: var(--warn-soft); color: var(--warn); }
+
+      .foot-note {
+        text-align: center;
+        font-size: 14px;
+        color: var(--muted);
+        margin: 4px 8px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <!-- 現在時間 -->
+      <div class="hero">
+        <svg class="cat" width="72" height="64" viewBox="0 0 72 64" aria-hidden="true">
+          <path d="M14 26 L10 6 L28 16 Z" fill="#e85d3d"/>
+          <path d="M58 26 L62 6 L44 16 Z" fill="#e85d3d"/>
+          <path d="M14 25 L12.5 12 L24 18.5 Z" fill="#ffb59d"/>
+          <path d="M58 25 L59.5 12 L48 18.5 Z" fill="#ffb59d"/>
+          <ellipse cx="36" cy="38" rx="25" ry="24" fill="#f2815c"/>
+          <path d="M27 36 q3 -4 6 0" stroke="#3b2a20" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+          <path d="M39 36 q3 -4 6 0" stroke="#3b2a20" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+          <path d="M33 45 h6 l-3 3.4 z" fill="#c74324"/>
+          <path d="M36 48.5 q-1.5 3 -5 2.5 M36 48.5 q1.5 3 5 2.5" stroke="#3b2a20" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <path d="M8 40 h12 M10 47 l11 -2 M64 40 H52 M62 47 l-11 -2" stroke="#3b2a20" stroke-width="1.8" stroke-linecap="round" opacity="0.6"/>
+        </svg>
+        <div class="hero-text">
+          <p class="today" id="todayLine">今天</p>
+          <p class="clock"><small>現在</small><span id="nowClock">--:--</span></p>
+          <p class="status" id="statusPill">尚未打卡</p>
+        </div>
+      </div>
+
+      <!-- 輸入 -->
+      <section class="card">
+        <h2>今天的打卡時間</h2>
+        <p class="sub-note">把打卡時間填進來，下面的下班時間會自動算好。</p>
+
+        <div class="field">
+          <label for="clockIn">上班打卡</label>
+          <input type="time" id="clockIn" value="12:30" />
+          <button type="button" class="now-btn">現在</button>
+        </div>
+
+        <div id="breaks"></div>
+        <button type="button" class="add-btn" id="addBreak">＋ 再加一次休息</button>
+        <p class="hint">一天最多可以休息三次。沒用到的休息不用填，留空就好。</p>
+
+        <hr class="divider" />
+
+        <div class="field">
+          <label for="clockOut">下班打卡</label>
+          <input type="time" id="clockOut" />
+          <button type="button" class="now-btn">現在</button>
+        </div>
+        <p class="hint">下班打卡先不用填，等真的下班打卡後再填，我會幫你確認今天總共上了多久。</p>
+
+        <button type="button" class="reset-btn" id="resetBtn">清除重填</button>
+      </section>
+
+      <!-- 結果 -->
+      <section class="card">
+        <h2>計算結果</h2>
+        <div class="worked-big" id="workedBig">--</div>
+        <div class="worked-label" id="workedLabel">已經上班的時間</div>
+
+        <div class="bar-wrap">
+          <div class="bar">
+            <div class="bar-fill" id="barFill"></div>
+            <div class="bar-marker" style="left:97.92%"><span>7:50 通融</span></div>
+          </div>
+        </div>
+
+        <div class="targets">
+          <div class="target ok">
+            <span class="t-label">通融 7 小時 50 分可以下班</span>
+            <span class="t-time" id="out750">--:--</span>
+            <span class="t-sub" id="left750">—</span>
+          </div>
+          <div class="target full">
+            <span class="t-label">滿 8 小時（最晚打卡時間）</span>
+            <span class="t-time" id="out800">--:--</span>
+            <span class="t-sub" id="left800">—</span>
+          </div>
+        </div>
+
+        <p class="verdict" id="verdict"></p>
+      </section>
+
+      <p class="foot-note">公司規定：一天最多上 8 小時不能超時，滿 7 小時 50 分也可以。休息時間不算工時。</p>
+    </main>
+
+    <script>
+      (function () {
+        var FULL = 480;      // 8 小時
+        var TOL = 470;       // 7 小時 50 分
+        var MAX_BREAKS = 3;
+        var NAMES = ["第一次休息", "第二次休息", "第三次休息"];
+
+        var clockIn = document.getElementById("clockIn");
+        var clockOut = document.getElementById("clockOut");
+        var breaksBox = document.getElementById("breaks");
+        var addBtn = document.getElementById("addBreak");
+        var nowClock = document.getElementById("nowClock");
+        var todayLine = document.getElementById("todayLine");
+        var statusPill = document.getElementById("statusPill");
+        var workedBig = document.getElementById("workedBig");
+        var workedLabel = document.getElementById("workedLabel");
+        var barFill = document.getElementById("barFill");
+        var out750 = document.getElementById("out750");
+        var left750 = document.getElementById("left750");
+        var out800 = document.getElementById("out800");
+        var left800 = document.getElementById("left800");
+        var verdict = document.getElementById("verdict");
+
+        function pad(n) { return (n < 10 ? "0" : "") + n; }
+
+        function parseTime(v) {
+          if (!v) return null;
+          var p = v.split(":");
+          if (p.length !== 2) return null;
+          var h = parseInt(p[0], 10), m = parseInt(p[1], 10);
+          if (isNaN(h) || isNaN(m)) return null;
+          return h * 60 + m;
+        }
+
+        function fmtClock(absMin) {
+          var day = absMin >= 1440;
+          var t = ((absMin % 1440) + 1440) % 1440;
+          return (day ? "隔天 " : "") + pad(Math.floor(t / 60)) + ":" + pad(t % 60);
+        }
+
+        function fmtDur(mins) {
+          mins = Math.max(0, Math.round(mins));
+          var h = Math.floor(mins / 60), m = mins % 60;
+          if (h > 0 && m > 0) return h + " 小時 " + m + " 分";
+          if (h > 0) return h + " 小時";
+          return m + " 分鐘";
+        }
+
+        /* ---------- 休息欄位 ---------- */
+        function makeBreak() {
+          var block = document.createElement("div");
+          block.className = "break-block";
+          block.innerHTML =
+            '<div class="break-head"><span></span>' +
+            '<button type="button" class="remove-break">移除</button></div>' +
+            '<div class="field"><label>休息開始</label>' +
+            '<input type="time" class="b-start" aria-label="休息開始" /><button type="button" class="now-btn">現在</button></div>' +
+            '<div class="field"><label>回來上班</label>' +
+            '<input type="time" class="b-end" aria-label="回來上班" /><button type="button" class="now-btn">現在</button></div>';
+          breaksBox.appendChild(block);
+          renumber();
+        }
+        function renumber() {
+          var blocks = breaksBox.querySelectorAll(".break-block");
+          for (var i = 0; i < blocks.length; i++) {
+            var nm = NAMES[i] || ("第" + (i + 1) + "次休息");
+            blocks[i].querySelector(".break-head span").textContent = nm;
+            blocks[i].querySelector(".b-start").setAttribute("aria-label", nm + "開始");
+            blocks[i].querySelector(".b-end").setAttribute("aria-label", nm + "回來上班");
+          }
+          addBtn.hidden = blocks.length >= MAX_BREAKS;
+        }
+        makeBreak();
+
+        addBtn.addEventListener("click", function () {
+          if (breaksBox.querySelectorAll(".break-block").length < MAX_BREAKS) makeBreak();
+          compute();
+        });
+        breaksBox.addEventListener("click", function (e) {
+          if (e.target.classList.contains("remove-break")) {
+            var block = e.target.closest(".break-block");
+            if (block) block.remove();
+            renumber();
+            compute();
+          }
+        });
+
+        /* ---------- 「現在」按鈕 ---------- */
+        document.addEventListener("click", function (e) {
+          if (!e.target.classList.contains("now-btn")) return;
+          var field = e.target.closest(".field");
+          var input = field ? field.querySelector('input[type="time"]') : null;
+          if (!input) return;
+          var d = new Date();
+          input.value = pad(d.getHours()) + ":" + pad(d.getMinutes());
+          compute();
+        });
+
+        document.getElementById("resetBtn").addEventListener("click", function () {
+          clockIn.value = "";
+          clockOut.value = "";
+          breaksBox.innerHTML = "";
+          makeBreak();
+          compute();
+        });
+
+        document.addEventListener("input", function (e) {
+          if (e.target.matches('input[type="time"]')) compute();
+        });
+        document.addEventListener("change", function (e) {
+          if (e.target.matches('input[type="time"]')) compute();
+        });
+
+        /* ---------- 計算 ---------- */
+        function compute() {
+          var now = new Date();
+          nowClock.textContent = pad(now.getHours()) + ":" + pad(now.getMinutes());
+          todayLine.textContent = now.toLocaleDateString("zh-TW", {
+            month: "long", day: "numeric", weekday: "long"
+          });
+
+          var inRaw = parseTime(clockIn.value);
+          var outRaw = parseTime(clockOut.value);
+          var blocks = breaksBox.querySelectorAll(".break-block");
+          var breaks = [];
+          for (var i = 0; i < blocks.length; i++) {
+            breaks.push({
+              s: parseTime(blocks[i].querySelector(".b-start").value),
+              e: parseTime(blocks[i].querySelector(".b-end").value)
+            });
+          }
+
+          if (inRaw === null) {
+            statusPill.textContent = "尚未打卡";
+            statusPill.className = "status";
+            workedBig.textContent = "--";
+            workedLabel.textContent = "先填上班打卡時間，我就會幫你算囉";
+            barFill.style.width = "0%";
+            barFill.className = "bar-fill";
+            out750.textContent = "--:--"; left750.textContent = "—";
+            out800.textContent = "--:--"; left800.textContent = "—";
+            verdict.textContent = "";
+            verdict.className = "verdict";
+            return;
+          }
+
+          /* 依序正規化（跨午夜自動 +24 小時） */
+          var offset = 0, prev = -Infinity;
+          function norm(raw) {
+            if (raw === null) return null;
+            var a = raw + offset;
+            while (a < prev) { offset += 1440; a = raw + offset; }
+            prev = a;
+            return a;
+          }
+          var inAbs = norm(inRaw);
+          var bAbs = breaks.map(function (b) {
+            return { s: b.s === null ? null : norm(b.s), e: b.e === null ? null : norm(b.e) };
+          });
+          var outAbs = outRaw === null ? null : norm(outRaw);
+
+          /* 已完成的工作段落 */
+          var segments = [];
+          var cursor = inAbs;
+          var onBreak = false;
+          for (var j = 0; j < bAbs.length; j++) {
+            var b = bAbs[j];
+            if (b.s !== null) {
+              if (b.s > cursor) segments.push([cursor, b.s]);
+              if (b.e !== null) { cursor = b.e; }
+              else { onBreak = true; cursor = b.s; break; }
+            }
+          }
+          var completed = 0;
+          segments.forEach(function (s) { completed += s[1] - s[0]; });
+
+          var state, worked, openStart = null;
+          if (outAbs !== null && !onBreak) {
+            if (outAbs > cursor) segments.push([cursor, outAbs]);
+            completed = 0;
+            segments.forEach(function (s) { completed += s[1] - s[0]; });
+            worked = completed;
+            state = "done";
+          } else if (onBreak) {
+            worked = completed;
+            state = "break";
+          } else {
+            var nowAbs = now.getHours() * 60 + now.getMinutes();
+            while (nowAbs < cursor) nowAbs += 1440;
+            worked = completed + Math.max(0, nowAbs - cursor);
+            openStart = cursor;
+            state = "working";
+          }
+
+          /* 達到目標的時刻 */
+          function reachTime(target) {
+            var acc = 0;
+            for (var k = 0; k < segments.length; k++) {
+              var len = segments[k][1] - segments[k][0];
+              if (acc + len >= target) return segments[k][0] + (target - acc);
+              acc += len;
+            }
+            if (state === "working" && openStart !== null) return openStart + (target - acc);
+            return null;
+          }
+
+          /* 狀態 */
+          if (state === "working") { statusPill.textContent = "上班中"; statusPill.className = "status working"; }
+          else if (state === "break") { statusPill.textContent = "休息中"; statusPill.className = "status"; }
+          else { statusPill.textContent = "已下班"; statusPill.className = "status done"; }
+
+          workedBig.textContent = fmtDur(worked);
+          workedLabel.textContent =
+            state === "done" ? "今天總共上班的時間" :
+            state === "break" ? "已經上班的時間（休息中，休息不算工時）" :
+            "已經上班的時間（到現在為止）";
+
+          /* 進度條 */
+          var pct = Math.min(100, (worked / FULL) * 100);
+          barFill.style.width = pct + "%";
+          barFill.className = "bar-fill" + (worked > FULL ? " over" : worked >= TOL ? " ok" : "");
+
+          /* 兩個目標 */
+          function fillTarget(timeEl, leftEl, target) {
+            var rt = reachTime(target);
+            if (rt === null && state === "done") {
+              timeEl.textContent = "——";
+              leftEl.textContent = "還差 " + fmtDur(target - worked) + "（今天已下班）";
+              return;
+            }
+            timeEl.textContent = rt === null ? "--:--" : fmtClock(rt);
+            if (state === "break" && rt === null) {
+              leftEl.textContent = "還差 " + fmtDur(target - worked) + "，回來上班後接著算";
+            } else if (worked >= target) {
+              leftEl.textContent = state === "done" ? "有達到" : "已經達到了";
+            } else {
+              leftEl.textContent = "還差 " + fmtDur(target - worked);
+            }
+          }
+          fillTarget(out750, left750, TOL);
+          fillTarget(out800, left800, FULL);
+
+          /* 一句話提醒 */
+          var msg = "", cls = "verdict";
+          if (state === "working") {
+            if (worked > FULL) {
+              msg = "已經超過 8 小時 " + fmtDur(worked - FULL) + " 了，趕快打卡下班喔。";
+              cls += " bad";
+            } else if (worked >= TOL) {
+              msg = "已經到通融的 7 小時 50 分了，可以準備下班囉。最晚要在 " + fmtClock(reachTime(FULL)) + " 前打卡，不要超過 8 小時。";
+              cls += " good";
+            } else {
+              msg = "還差 " + fmtDur(TOL - worked) + " 就到通融的 7 小時 50 分，" + fmtClock(reachTime(TOL)) + " 就可以下班。";
+            }
+          } else if (state === "break") {
+            msg = "休息中，休息時間不算工時。回來上班後把「回來上班」的時間填上，我會接著幫你算幾點可以下班。";
+          } else {
+            if (worked > FULL) {
+              msg = "今天總共上了 " + fmtDur(worked) + "，超過 8 小時 " + fmtDur(worked - FULL) + "，下次要注意時間喔。";
+              cls += " bad";
+            } else if (worked >= TOL) {
+              msg = "今天總共上了 " + fmtDur(worked) + "，有達到通融的 7 小時 50 分，辛苦了！";
+              cls += " good";
+            } else {
+              msg = "今天總共上了 " + fmtDur(worked) + "，還差 " + fmtDur(TOL - worked) + " 才到通融的 7 小時 50 分。";
+            }
+          }
+          verdict.textContent = msg;
+          verdict.className = cls;
+        }
+
+        compute();
+        setInterval(compute, 15000);
+      })();
+    </script>
+  </body>
+</html>
