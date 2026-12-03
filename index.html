@@ -286,6 +286,17 @@
           </div>
           <p class="hello" id="helloText">填上今天的上班時間，休息也填上去，就會自動算你做了多久、幾點可以下班喔。</p>
 
+          <div class="card" id="personCard">
+            <h2>👤 我是誰</h2>
+            <p class="desc">每個人選自己的名字，時間就分開記，不會互相蓋掉。第一次用，點下面「＋ 新增一個人」打自己的名字。</p>
+            <label class="flabel" for="personSelect">選自己的名字</label>
+            <select id="personSelect"></select>
+            <div class="btn-row">
+              <button class="btn btn-sage" id="addPerson" type="button">＋ 新增一個人</button>
+            </div>
+            <p class="desc" id="personHint" style="margin-bottom:0"></p>
+          </div>
+
           <div class="ring-zone">
             <div class="ring-box">
               <svg width="230" height="230" viewBox="0 0 230 230">
@@ -447,26 +458,63 @@
           calCursor: null    // Date at month being viewed
         };
 
-        /* ---------- remember on this device ---------- */
-        var LS_KEY = "shangban-helper-v1";
+        /* ---------- remember on this device, one space per person ---------- */
+        /* 以前只有一個共用的 localStorage，同一支手機/同一個瀏覽器打開，
+           大家填的時間都存在同一個地方，所以會互相蓋掉。
+           現在每個人有自己的名字和自己的儲存空間，選了誰就只讀寫誰的資料。 */
+        var LS_BASE = "shangban-helper-v1";
+        var LS_PEOPLE = LS_BASE + "-people";
+        var LS_CURRENT = LS_BASE + "-current";
+        var people = []; // [{id, name}]
+        var currentPersonId = "";
+        function personKey(id){ return LS_BASE + "-" + id; }
+        function currentPerson(){
+          for(var i=0;i<people.length;i++) if(people[i].id === currentPersonId) return people[i];
+          return null;
+        }
         var storageOK = false;
         try {
           localStorage.setItem("__sb_test__", "1");
           localStorage.removeItem("__sb_test__");
           storageOK = true;
         } catch (e) { storageOK = false; }
-        function persist(){
+        function loadPeople(){
+          people = [];
+          try {
+            var raw = localStorage.getItem(LS_PEOPLE);
+            if(raw){ var arr = JSON.parse(raw); if(arr && arr.length) people = arr; }
+          } catch (e) { people = []; }
+          // 舊版只有一份共用資料：把它移到第一個人「我」名下，不要弄丟
+          if(!people.length){
+            var oldRaw = null;
+            try { oldRaw = localStorage.getItem(LS_BASE); } catch (e) {}
+            people = [{id:"me", name:"我"}];
+            if(oldRaw){
+              try { localStorage.setItem(personKey("me"), oldRaw); } catch (e) {}
+            }
+            savePeople();
+          }
+        }
+        function savePeople(){
           if(!storageOK) return;
           try {
-            localStorage.setItem(LS_KEY, JSON.stringify({
+            localStorage.setItem(LS_PEOPLE, JSON.stringify(people));
+            localStorage.setItem(LS_CURRENT, currentPersonId);
+          } catch (e) {}
+        }
+        function persist(){
+          if(!storageOK || !currentPersonId) return;
+          try {
+            localStorage.setItem(personKey(currentPersonId), JSON.stringify({
               days: state.days, records: state.records, offs: state.offs
             }));
           } catch (e) { /* storage full or blocked: keep working in-memory */ }
         }
-        function restore(){
-          if(!storageOK) return;
+        function restorePersonData(){
+          state.days = {}; state.records = {}; state.offs = {};
+          if(!storageOK || !currentPersonId) return;
           try {
-            var raw = localStorage.getItem(LS_KEY);
+            var raw = localStorage.getItem(personKey(currentPersonId));
             if(!raw) return;
             var d = JSON.parse(raw);
             if(d && typeof d === "object"){
@@ -475,6 +523,54 @@
               if(d.offs && typeof d.offs === "object") state.offs = d.offs;
             }
           } catch (e) { /* ignore broken data */ }
+        }
+        function restore(){
+          if(!storageOK) return;
+          loadPeople();
+          // 連結帶 ?u=名字 或 ?u=id 可以直接指定用誰，例如 time99.pages.dev/?u=小美
+          var urlName = "";
+          try {
+            var qp = new URLSearchParams(location.search);
+            urlName = (qp.get("u") || qp.get("name") || "").trim();
+          } catch (e) {}
+          if(urlName){
+            var found = null;
+            people.forEach(function(p){ if(p.id === urlName || p.name === urlName) found = p; });
+            if(!found){
+              found = {id:"p" + Date.now().toString(36), name:urlName};
+              people.push(found); savePeople();
+            }
+            currentPersonId = found.id;
+          } else {
+            try { currentPersonId = localStorage.getItem(LS_CURRENT) || ""; } catch (e) {}
+            if(!currentPerson()) currentPersonId = people[0].id;
+          }
+          savePeople();
+          restorePersonData();
+        }
+        function switchPerson(id){
+          if(!id || id === currentPersonId) return;
+          saveDay();
+          currentPersonId = id;
+          savePeople();
+          restorePersonData();
+          renderPersonUI();
+          loadDay(state.date || todayKey());
+          renderRecords(); renderCal();
+        }
+        function renderPersonUI(){
+          var sel = $("personSelect");
+          if(!sel) return;
+          sel.innerHTML = "";
+          people.forEach(function(p){
+            var opt = document.createElement("option");
+            opt.value = p.id; opt.textContent = p.name;
+            if(p.id === currentPersonId) opt.selected = true;
+            sel.appendChild(opt);
+          });
+          var me = currentPerson();
+          var hint = $("personHint");
+          if(hint && me) hint.textContent = "現在是「" + me.name + "」，填的時間只會記在「" + me.name + "」名下，不會動到別人的。";
         }
         function cloneBreaks(list){
           var out = [];
@@ -771,7 +867,7 @@
         $("copyRec").addEventListener("click", function(){
           var keys = Object.keys(state.records).sort();
           if(!keys.length){ toast("還沒有紀錄可以複製"); return; }
-          var lines = ["我的工時紀錄"];
+          var lines = ["工時紀錄（" + (currentPerson() ? currentPerson().name : "我") + "）"];
           keys.forEach(function(k){
             var r = state.records[k];
             lines.push(k + " 上班 " + r.start + (r.end ? " 下班 " + r.end : "") + " 休息 " + r.breakMin + " 分 · 工時 " + (r.workedMin/60).toFixed(1) + " 小時");
@@ -800,6 +896,21 @@
           toast("下載好了 ✓");
         });
 
+        /* person picker */
+        $("personSelect").addEventListener("change", function(){ switchPerson(this.value); });
+        $("addPerson").addEventListener("click", function(){
+          var name = "";
+          try { name = (window.prompt("打上你的名字，例如：小美") || "").trim(); } catch (e) {}
+          if(!name){ toast("先打名字喔"); return; }
+          var found = null;
+          people.forEach(function(p){ if(p.name === name) found = p; });
+          if(found){ switchPerson(found.id); return; }
+          var p = {id:"p" + Date.now().toString(36), name:name};
+          people.push(p); savePeople();
+          switchPerson(p.id);
+          toast("好了，現在是「" + name + "」喔 ✓");
+        });
+
         /* tabs */
         document.querySelectorAll(".tab").forEach(function(tab){
           tab.addEventListener("click", function(){
@@ -813,6 +924,7 @@
 
         /* ---------- init ---------- */
         restore();
+        renderPersonUI();
         var now = new Date();
         var dows = ["星期日","星期一","星期二","星期三","星期四","星期五","星期六"];
         $("todayDow").textContent = dows[now.getDay()];
